@@ -11,6 +11,14 @@ A Jellyfin plugin for signing in with OpenID Connect. It replaces the archived [
 
 Requires Jellyfin **12.4** or later.
 
+**Status:** early release, in use on one server. It has not had an independent security review yet. Reviews and issue reports are welcome.
+
+| Login page | Sign in a TV from your phone | App passwords |
+|---|---|---|
+| ![Login page with a Sign in with Authentik button](docs/screenshots/login.png) | ![Device page with a Quick Connect code](docs/screenshots/device.png) | ![App password created for Infuse](docs/screenshots/passwords.png) |
+
+![Doorman settings in the Jellyfin dashboard](docs/screenshots/admin.png)
+
 ## Install
 
 1. Dashboard > Plugins > Repositories > add
@@ -128,10 +136,10 @@ tests/run-all.sh <jellyfin-dir> <scratch-dir> [ffmpeg]
 # Optional browser checks: set NODE_PATH (dir containing playwright-core) and CHROME (chromium binary).
 ```
 
-`tests/mock_idp.py` is a minimal OpenID provider used only by the tests (RS256, ES256 or HS256).
+`tests/mock_idp.py` is a minimal OpenID provider used only by the tests (RS256, ES256 or HS256). `tests/screenshots.mjs` regenerates the README screenshots after an e2e run.
 
 Releases: push a tag `vX.Y.Z`. The workflow builds, attaches the zip to a GitHub release and adds it to `manifest.json`.
 
 ## License
 
-GPL-3.0. Jellyfin's libraries are GPL.
+GPL-2.0-only, the same license as Jellyfin.

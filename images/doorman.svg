@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1f3a"/>
+      <stop offset="1" stop-color="#0d0f1c"/>
+    </linearGradient>
+    <linearGradient id="door" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8f6bff"/>
+      <stop offset="1" stop-color="#3fa4f0"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#ffe9a8" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <!-- door frame -->
+  <g transform="translate(150 150)">
+    <rect x="0" y="0" width="250" height="420" rx="18" fill="none" stroke="url(#door)" stroke-width="22"/>
+    <!-- light spilling from the open door -->
+    <polygon points="22,22 120,40 120,382 22,398" fill="url(#glow)"/>
+    <!-- open door leaf -->
+    <polygon points="120,40 228,14 228,406 120,382" fill="url(#door)"/>
+    <!-- keyhole -->
+    <circle cx="185" cy="205" r="17" fill="#0d0f1c"/>
+    <polygon points="176,212 194,212 200,252 170,252" fill="#0d0f1c"/>
+  </g>
+  <text x="490" y="370" font-family="DejaVu Sans, Arial, sans-serif" font-size="128" font-weight="700" fill="#ffffff">Doorman</text>
+  <text x="494" y="440" font-family="DejaVu Sans, Arial, sans-serif" font-size="40" fill="#b9bfdc">SSO and TV sign-in for Jellyfin</text>
+</svg>

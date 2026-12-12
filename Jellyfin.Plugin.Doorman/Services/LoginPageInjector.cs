@@ -91,7 +91,7 @@ public class LoginPageInjector : IHostedService
             return string.Empty;
         }
 
-        var css = "#loginPage .doorman-sso{margin:0 0 1.5em}#loginPage .doorman-form{display:block;margin:0 0 .5em}#loginPage .doorman-button{display:block;width:100%;margin:0}";
+        var css = "#loginPage .loginDisclaimer:has(.doorman-sso){width:100%;text-align:center}#loginPage .doorman-sso{margin:0 0 1.5em}#loginPage .doorman-form{display:block;margin:0 0 .5em}#loginPage .doorman-button{display:block;width:100%;margin:0}";
         if (cfg.HidePasswordLogin)
         {
             css += "#loginPage .visualLoginForm,#loginPage .btnManual,#loginPage .btnForgotPassword{display:none!important}";

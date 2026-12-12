@@ -117,7 +117,7 @@ def main():
 
     # ---- startup wizard + admin token
     s.req("GET", jf + "/Startup/User")
-    s.req("POST", jf + "/Startup/Configuration", {"UICulture": "en-US", "MetadataCountryCode": "US", "PreferredMetadataLanguage": "en"})
+    s.req("POST", jf + "/Startup/Configuration", {"ServerName": "Jellyfin", "UICulture": "en-US", "MetadataCountryCode": "US", "PreferredMetadataLanguage": "en"})
     st, _, b = s.req("POST", jf + "/Startup/User", {"Name": "admin", "Password": "adminpw"})
     s.req("POST", jf + "/Startup/RemoteAccess", {"EnableRemoteAccess": True})
     s.req("POST", jf + "/Startup/Complete")

@@ -28,7 +28,7 @@ entry.update({
     "overview": meta["overview"],
     "owner": meta["owner"],
     "category": meta["category"],
-    "imageUrl": "",
+    "imageUrl": meta.get("imageUrl", ""),
 })
 entry["versions"] = [v for v in entry["versions"] if v["version"] != version]
 entry["versions"].insert(0, {
