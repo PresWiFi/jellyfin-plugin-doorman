@@ -147,7 +147,15 @@ def main():
     check("save plugin config", st in (200, 204), b)
 
     st, br = jget(s, jf + "/Branding/Configuration", tok)
-    check("login page has Doorman button", "Doorman/Start/mock" in (br.get("LoginDisclaimer") or ""), br)
+    check("e2e client gets no button HTML", "Doorman/Start" not in (br.get("LoginDisclaimer") or ""), br)
+    web_hdr = {"Authorization": AUTH.format(dev="web1", tok="").replace('Client="e2e"', 'Client="Jellyfin Web"'), "Accept": "application/json"}
+    st, _, b = s.req("GET", jf + "/Branding/Configuration", headers=web_hdr)
+    check("web client gets Doorman button", "Doorman/Start/mock" in (json.loads(b).get("LoginDisclaimer") or ""), b)
+    sw_hdr = {"Authorization": AUTH.format(dev="tv0", tok="").replace('Client="e2e"', 'Client="Swiftfin tvOS"'), "Accept": "application/json"}
+    st, _, b = s.req("GET", jf + "/Branding/Configuration", headers=sw_hdr)
+    check("Swiftfin gets no button HTML", "<" not in (json.loads(b).get("LoginDisclaimer") or ""), b)
+    st, adm = jget(s, jf + "/System/Configuration/branding", tok)
+    check("stored disclaimer has no button HTML", "doorman:start" not in (adm.get("LoginDisclaimer") or ""), adm)
 
     st, info = jget(s, jf + "/Doorman/Admin/Info", tok)
     check("admin info endpoint", st == 200 and info["callbackTemplate"].endswith("/Doorman/Callback/{id}"), info)

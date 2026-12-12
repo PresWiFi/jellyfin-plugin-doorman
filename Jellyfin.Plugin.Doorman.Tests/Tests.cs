@@ -180,4 +180,14 @@ public class MiscTests
     [InlineData("Jellyfin.Plugin.LDAP_Auth.LdapAuthenticationProviderPlugin", true)]
     public void UsesOtherProvider(string? providerId, bool expected)
         => Assert.Equal(expected, UserProvisioner.UsesOtherProvider(providerId));
+
+    [Theory]
+    [InlineData("Jellyfin Web", true)]
+    [InlineData("jellyfin web", true)]
+    [InlineData("Jellyfin Media Player", true)]
+    [InlineData("Swiftfin tvOS", false)]
+    [InlineData("Infuse", false)]
+    [InlineData(null, false)]
+    public void HtmlClients(string? client, bool expected)
+        => Assert.Equal(expected, BrandingFilter.IsHtmlClient(client));
 }

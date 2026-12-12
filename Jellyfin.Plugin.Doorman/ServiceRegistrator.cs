@@ -4,6 +4,7 @@ using Jellyfin.Plugin.Doorman.Services;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Authentication;
 using MediaBrowser.Controller.Plugins;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jellyfin.Plugin.Doorman;
@@ -26,5 +27,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<StateCache>();
         serviceCollection.AddSingleton<UserProvisioner>();
         serviceCollection.AddHostedService<LoginPageInjector>();
+        // Buttons are added per request, so native apps that show the disclaimer as text never see the HTML.
+        serviceCollection.Configure<MvcOptions>(o => o.Filters.Add(new BrandingFilter()));
     }
 }

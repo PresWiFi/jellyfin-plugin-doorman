@@ -15,8 +15,9 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.Doorman.Services;
 
 /// <summary>
-/// Puts "Sign in with ..." buttons into the web login page through the branding login disclaimer,
-/// between marker comments so the admin's own disclaimer text is kept. Re-applied when the config changes.
+/// Keeps Doorman's login-page CSS in the branding CustomCss (between marker comments) and removes button HTML
+/// that older versions stored in the login disclaimer. The buttons themselves are added per request by
+/// <see cref="BrandingFilter"/>, only for clients that render HTML. Re-applied when the config changes.
 /// </summary>
 /// <remarks>
 /// The web client renders the disclaimer through markdown-it and DOMPurify and forces links to open in a
@@ -131,7 +132,7 @@ public class LoginPageInjector : IHostedService
         try
         {
             var branding = _config.GetConfiguration<BrandingOptions>("branding");
-            var disclaimer = Merge(branding.LoginDisclaimer, BuildButtonsHtml(cfg), HtmlStart, HtmlEnd);
+            var disclaimer = Merge(branding.LoginDisclaimer, string.Empty, HtmlStart, HtmlEnd);
             var css = Merge(branding.CustomCss, BuildCss(cfg), CssStart, CssEnd);
             if (disclaimer == (branding.LoginDisclaimer ?? string.Empty).Trim() && css == (branding.CustomCss ?? string.Empty).Trim())
             {
