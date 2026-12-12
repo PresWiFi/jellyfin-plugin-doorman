@@ -12,7 +12,7 @@ namespace Jellyfin.Plugin.Doorman.Services;
 /// <summary>
 /// Adds the "Sign in with ..." buttons to GET /Branding/Configuration, only for clients that render the
 /// login disclaimer as HTML (the web client and apps built on it). Native apps such as Swiftfin show the
-/// disclaimer as plain text, so they get the admin's disclaimer unchanged.
+/// disclaimer as plain text, so they get the admin's disclaimer plus a plain-text Quick Connect hint.
 /// </summary>
 public partial class BrandingFilter : IAsyncResultFilter
 {
@@ -29,12 +29,29 @@ public partial class BrandingFilter : IAsyncResultFilter
             && Plugin.Instance is { } plugin)
         {
             context.HttpContext.Response.Headers.Append("Vary", "Authorization, X-Emby-Authorization");
-            var buttons = LoginPageInjector.BuildButtonsHtml(plugin.Configuration);
+            var cfg = plugin.Configuration;
+            var request = context.HttpContext.Request;
             var prop = dto.GetType().GetProperty("LoginDisclaimer");
-            if (buttons.Length > 0 && prop is { CanRead: true, CanWrite: true } && RendersHtml(context.HttpContext.Request))
+            var client = ClientName(request);
+            if (prop is { CanRead: true, CanWrite: true } && client is not null)
             {
                 var text = (prop.GetValue(dto) as string ?? string.Empty).Trim();
-                prop.SetValue(dto, text.Length == 0 ? buttons : buttons + "\n\n" + text);
+                if (IsHtmlClient(client))
+                {
+                    var buttons = LoginPageInjector.BuildButtonsHtml(cfg);
+                    if (buttons.Length > 0)
+                    {
+                        prop.SetValue(dto, text.Length == 0 ? buttons : buttons + "\n\n" + text);
+                    }
+                }
+                else
+                {
+                    var hint = NativeHint(cfg, BaseUrl(cfg, request));
+                    if (hint.Length > 0)
+                    {
+                        prop.SetValue(dto, text.Length == 0 ? hint : text + "\n\n" + hint);
+                    }
+                }
             }
         }
 
@@ -65,7 +82,30 @@ public partial class BrandingFilter : IAsyncResultFilter
     public static bool IsHtmlClient(string? client)
         => client is not null && HtmlClients.Contains(client, StringComparer.OrdinalIgnoreCase);
 
-    private static bool RendersHtml(HttpRequest request) => IsHtmlClient(ClientName(request));
+    /// <summary>Builds the plain-text hint for apps that can't show buttons, or empty when it is off.</summary>
+    /// <param name="cfg">The plugin configuration.</param>
+    /// <param name="baseUrl">The server's public base URL.</param>
+    /// <returns>The hint text.</returns>
+    public static string NativeHint(Configuration.PluginConfiguration cfg, string baseUrl)
+    {
+        if (!cfg.EnableDeviceLink || string.IsNullOrWhiteSpace(cfg.NativeAppHint))
+        {
+            return string.Empty;
+        }
+
+        var url = baseUrl.TrimEnd('/') + "/Doorman/Device";
+        if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            url = url[8..];
+        }
+
+        return cfg.NativeAppHint.Trim().Replace("{url}", url, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string BaseUrl(Configuration.PluginConfiguration cfg, HttpRequest request)
+        => string.IsNullOrWhiteSpace(cfg.PublicBaseUrl)
+            ? request.Scheme + "://" + request.Host + request.PathBase
+            : cfg.PublicBaseUrl.TrimEnd('/');
 
     [GeneratedRegex("(?:^|[\\s,])Client=\"([^\"]*)\"", RegexOptions.IgnoreCase)]
     private static partial Regex ClientRegex();

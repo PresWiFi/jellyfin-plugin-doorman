@@ -153,7 +153,9 @@ def main():
     check("web client gets Doorman button", "Doorman/Start/mock" in (json.loads(b).get("LoginDisclaimer") or ""), b)
     sw_hdr = {"Authorization": AUTH.format(dev="tv0", tok="").replace('Client="e2e"', 'Client="Swiftfin tvOS"'), "Accept": "application/json"}
     st, _, b = s.req("GET", jf + "/Branding/Configuration", headers=sw_hdr)
-    check("Swiftfin gets no button HTML", "<" not in (json.loads(b).get("LoginDisclaimer") or ""), b)
+    sw = json.loads(b).get("LoginDisclaimer") or ""
+    check("Swiftfin gets no button HTML", "<" not in sw, b)
+    check("Swiftfin gets Quick Connect hint", "Quick Connect" in sw and "/Doorman/Device" in sw, b)
     st, adm = jget(s, jf + "/System/Configuration/branding", tok)
     check("stored disclaimer has no button HTML", "doorman:start" not in (adm.get("LoginDisclaimer") or ""), adm)
 

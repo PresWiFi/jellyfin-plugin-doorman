@@ -37,6 +37,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool EnableDeviceLink { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets plain text added under the login disclaimer in apps that can't show the sign-in buttons
+    /// (Swiftfin, other native TV apps). <c>{url}</c> becomes the device sign-in page address. Empty turns it off.
+    /// </summary>
+    public string NativeAppHint { get; set; } = "On a TV: choose Quick Connect, then enter the code at {url}";
+
+    /// <summary>
     /// Gets or sets a value indicating whether linking an SSO identity to an existing administrator account
     /// requires approval by another administrator.
     /// </summary>

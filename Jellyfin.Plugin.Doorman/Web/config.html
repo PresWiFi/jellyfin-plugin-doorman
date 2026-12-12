@@ -37,11 +37,16 @@
   <div class="fieldDescription">Used to build redirect URIs. Leave empty to use the address the browser used. Set it when Jellyfin is behind a reverse proxy.</div>
 </div>
 <div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmInjectLoginButtons"><span>Add sign-in buttons to the login page</span></label>
-  <div class="fieldDescription checkboxFieldDescription">Writes the buttons into Branding &gt; Login disclaimer between Doorman markers. Your own disclaimer text is kept.</div></div>
+  <div class="fieldDescription checkboxFieldDescription">Shown above your Branding &gt; Login disclaimer in Jellyfin Web and web-based apps. Your stored disclaimer is not changed.</div></div>
 <div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmHidePasswordLogin"><span>Hide the user list and "Manual login" button</span></label>
   <div class="fieldDescription checkboxFieldDescription">Cosmetic only; the password API stays available to apps. To get the form back, untick this.</div></div>
 <div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmEnableDeviceLink"><span>Enable the device sign-in page (Quick Connect bridge)</span></label>
   <div class="fieldDescription checkboxFieldDescription">Needs Quick Connect turned on in Dashboard &gt; General.</div></div>
+<div class="inputContainer">
+  <label class="inputLabel inputLabelUnfocused" for="dmNativeAppHint">Hint for TV apps</label>
+  <input is="emby-input" id="dmNativeAppHint" type="text">
+  <div class="fieldDescription">Plain text added under the login disclaimer in apps that can't show the sign-in buttons, such as Swiftfin. {url} becomes the device sign-in page. Leave empty to turn off.</div>
+</div>
 <div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmEnableAppPasswords"><span>Enable app passwords</span></label>
   <div class="fieldDescription checkboxFieldDescription">Per-device passwords for apps without SSO or Quick Connect, such as Infuse.</div></div>
 <div class="dm-row">
@@ -285,6 +290,7 @@
       $('dmDevice').textContent = info.devicePage;
       $('dmPasswords').textContent = info.passwordsPage;
       $('dmPublicBaseUrl').value = config.PublicBaseUrl || '';
+      $('dmNativeAppHint').value = config.NativeAppHint || '';
       ['InjectLoginButtons', 'HidePasswordLogin', 'EnableDeviceLink', 'EnableAppPasswords', 'RequireApprovalToLinkAdmins', 'AdminsKeepLocalPassword', 'TakeOverOtherProviders', 'DisableUsersWhenAccessRemoved']
         .forEach(function (k) { $('dm' + k).checked = !!config[k]; });
       $('dmAppPasswordMaxAgeDays').value = config.AppPasswordMaxAgeDays;
@@ -346,6 +352,7 @@
     var ids = config.Providers.map(function (p) { return p.Id; });
     if (ids.some(function (id, i) { return !id || ids.indexOf(id) !== i; })) { Dashboard.alert('Every provider needs a unique ID.'); return false; }
     config.PublicBaseUrl = $('dmPublicBaseUrl').value.trim().replace(/\/+$/, '');
+    config.NativeAppHint = $('dmNativeAppHint').value.trim();
     ['InjectLoginButtons', 'HidePasswordLogin', 'EnableDeviceLink', 'EnableAppPasswords', 'RequireApprovalToLinkAdmins', 'AdminsKeepLocalPassword', 'TakeOverOtherProviders', 'DisableUsersWhenAccessRemoved']
       .forEach(function (k) { config[k] = $('dm' + k).checked; });
     config.AppPasswordMaxAgeDays = parseInt($('dmAppPasswordMaxAgeDays').value, 10) || 0;

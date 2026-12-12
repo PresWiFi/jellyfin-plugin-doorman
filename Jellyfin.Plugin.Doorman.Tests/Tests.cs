@@ -190,4 +190,19 @@ public class MiscTests
     [InlineData(null, false)]
     public void HtmlClients(string? client, bool expected)
         => Assert.Equal(expected, BrandingFilter.IsHtmlClient(client));
+
+    [Fact]
+    public void NativeHint()
+    {
+        var cfg = new PluginConfiguration();
+        Assert.Equal("On a TV: choose Quick Connect, then enter the code at watch.example.com/Doorman/Device", BrandingFilter.NativeHint(cfg, "https://watch.example.com/"));
+        Assert.EndsWith("http://10.0.0.5:8096/Doorman/Device", BrandingFilter.NativeHint(cfg, "http://10.0.0.5:8096"));
+        cfg.NativeAppHint = "  ";
+        Assert.Equal(string.Empty, BrandingFilter.NativeHint(cfg, "https://x"));
+        cfg.NativeAppHint = "Go to {URL}";
+        cfg.EnableDeviceLink = false;
+        Assert.Equal(string.Empty, BrandingFilter.NativeHint(cfg, "https://x"));
+        cfg.EnableDeviceLink = true;
+        Assert.Equal("Go to x/Doorman/Device", BrandingFilter.NativeHint(cfg, "https://x"));
+    }
 }

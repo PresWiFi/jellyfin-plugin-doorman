@@ -101,7 +101,7 @@ The old plugin linked accounts by username, not by `sub`. Its links can be impor
 
 ## Login page
 
-Doorman adds its buttons above your login disclaimer when the branding is sent to Jellyfin Web and the apps built on it (Jellyfin Media Player/Desktop, Android, iOS). Native apps such as Swiftfin show the disclaimer as plain text, so they get your disclaimer unchanged. The stored disclaimer is never modified. The button styles go into Custom CSS between `/* doorman:start */` and `/* doorman:end */`. Untick "Add sign-in buttons to the login page" to remove both. "Hide the user list and Manual login button" only changes the page; the password API still works for apps.
+Doorman adds its buttons above your login disclaimer when the branding is sent to Jellyfin Web and the apps built on it (Jellyfin Media Player/Desktop, Android, iOS). Native apps such as Swiftfin show the disclaimer as plain text, so they get your disclaimer plus a plain-text hint ("On a TV: choose Quick Connect, then enter the code at …/Doorman/Device"). Change or empty the hint under **Hint for TV apps**. The stored disclaimer is never modified. The button styles go into Custom CSS between `/* doorman:start */` and `/* doorman:end */`. Untick "Add sign-in buttons to the login page" to remove both. "Hide the user list and Manual login button" only changes the page; the password API still works for apps.
 
 ## Data
 
