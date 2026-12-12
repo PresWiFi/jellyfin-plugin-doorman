@@ -6,3 +6,6 @@ artifacts/
 .idea/
 __pycache__/
 node_modules/
+
+# test screenshots written by tests/browser.mjs
+/[0-9]-*.png

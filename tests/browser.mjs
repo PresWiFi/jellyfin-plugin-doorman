@@ -7,7 +7,7 @@ const { chromium } = require('playwright-core');
 
 const JF = process.env.JF || 'http://127.0.0.1:8096';
 const IDP = process.env.IDP || 'http://127.0.0.1:9000';
-const SHOTS = process.env.SHOTS || '.';
+const SHOTS = process.env.SHOTS || require('os').tmpdir();
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); if (!ok) failed++; };
 
