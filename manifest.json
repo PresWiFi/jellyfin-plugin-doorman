@@ -3,6 +3,14 @@
     "guid": "5b1c3f0e-6d2a-4c8e-9f47-2a7d0e9b81c4",
     "versions": [
       {
+        "version": "0.1.2.0",
+        "changelog": "Login buttons are added only for clients that render HTML (web and web-based apps); Swiftfin and other native apps no longer show raw HTML under the disclaimer. Button HTML stored by older versions is removed from the disclaimer.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/PresWiFi/jellyfin-plugin-doorman/releases/download/v0.1.2/doorman_0.1.2.0.zip",
+        "checksum": "0cb6dc29a4bed9cdde10db6c988a39a6",
+        "timestamp": "2026-12-12T19:04:09Z"
+      },
+      {
         "version": "0.1.1.0",
         "changelog": "Users on another sign-in plugin (LDAP) keep it after SSO sign-in unless \"Move users from other sign-in plugins to Doorman\" is on.",
         "targetAbi": "12.4.0.0",
