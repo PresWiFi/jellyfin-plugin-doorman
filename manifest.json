@@ -1,1 +1,21 @@
-[]
+[
+  {
+    "guid": "5b1c3f0e-6d2a-4c8e-9f47-2a7d0e9b81c4",
+    "versions": [
+      {
+        "version": "0.1.0.0",
+        "changelog": "First release.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/PresWiFi/jellyfin-plugin-doorman/releases/download/v0.1.0/doorman_0.1.0.0.zip",
+        "checksum": "ea96e756e2e65183a7e252e200efa185",
+        "timestamp": "2026-12-12T16:43:26Z"
+      }
+    ],
+    "name": "Doorman",
+    "description": "Sign in to Jellyfin with any OpenID Connect provider (Authentik, Authelia, Keycloak, Pocket ID, Entra ID, Google). TV apps sign in from a phone: a Quick Connect bridge for apps that support it, and per-device app passwords for apps that only take a username and password (Infuse). Group-based access, admin rights and library access.",
+    "overview": "OpenID Connect sign-in, plus sign-in from another device for TV apps",
+    "owner": "PresWiFi",
+    "category": "Authentication",
+    "imageUrl": ""
+  }
+]
