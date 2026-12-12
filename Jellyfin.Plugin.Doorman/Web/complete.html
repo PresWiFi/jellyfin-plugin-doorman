@@ -1,0 +1,66 @@
+<h1>Signing in…</h1>
+<p class="muted">Signed in as {{username}}. Opening Jellyfin.</p>
+<p id="err" class="msg err"></p>
+<iframe id="jf" title="" sandbox="allow-same-origin allow-scripts allow-forms" style="position:absolute;width:0;height:0;border:0"></iframe>
+<script>
+(function () {
+  var ticket = {{{ticketJs}}};
+  var root = {{{rootJs}}};
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  function readCreds() {
+    try { return JSON.parse(localStorage.getItem('jellyfin_credentials') || 'null'); } catch (e) { return null; }
+  }
+
+  function deviceName() {
+    var ua = navigator.userAgent;
+    var name = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Web Browser';
+    if (/iPhone/.test(ua)) name += ' iPhone'; else if (/iPad/.test(ua)) name += ' iPad'; else if (/Android/.test(ua)) name += ' Android';
+    return name;
+  }
+
+  async function main() {
+    // Load the web client hidden so it creates its device ID and credential store, then add our session to it.
+    document.getElementById('jf').src = root + '/web/index.html';
+    for (var i = 0; i < 80 && !(localStorage.getItem('_deviceId2') && readCreds()); i++) { await sleep(100); }
+
+    var deviceId = localStorage.getItem('_deviceId2');
+    if (!deviceId) {
+      deviceId = btoa(navigator.userAgent + '|' + Date.now()).replace(/=/g, '');
+      localStorage.setItem('_deviceId2', deviceId);
+    }
+
+    var resp = await fetch(root + '/Doorman/Session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ ticket: ticket, deviceId: deviceId, deviceName: deviceName(), appName: 'Jellyfin Web', appVersion: '12.4.0' })
+    });
+    var data = await resp.json().catch(function () { return {}; });
+    if (!resp.ok || !data.AccessToken) {
+      document.getElementById('err').textContent = data.error || 'Sign-in failed. Close this page and try again.';
+      return;
+    }
+
+    var creds = readCreds() || { Servers: [] };
+    creds.Servers = creds.Servers || [];
+    var server = creds.Servers.find(function (s) { return s.Id === data.ServerId; });
+    if (!server) {
+      server = { Id: data.ServerId, ManualAddress: location.origin + root, manualAddressOnly: true, LastConnectionMode: 2 };
+      creds.Servers.unshift(server);
+    }
+    server.AccessToken = data.AccessToken;
+    server.UserId = data.User.Id;
+    server.DateLastAccessed = Date.now();
+    localStorage.setItem('jellyfin_credentials', JSON.stringify(creds));
+
+    var user = data.User; user.EnableAutoLogin = true;
+    localStorage.setItem('user-' + user.Id + '-' + data.ServerId, JSON.stringify(user));
+    localStorage.setItem('enableAutoLogin', 'true');
+    location.replace(root + '/web/index.html');
+  }
+
+  main().catch(function (e) {
+    document.getElementById('err').textContent = 'Sign-in failed: ' + e;
+  });
+})();
+</script>

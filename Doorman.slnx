@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Jellyfin.Plugin.Doorman/Jellyfin.Plugin.Doorman.csproj" />
+  <Project Path="Jellyfin.Plugin.Doorman.Tests/Jellyfin.Plugin.Doorman.Tests.csproj" />
+</Solution>

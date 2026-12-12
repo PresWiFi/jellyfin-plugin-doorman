@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Doorman</title>
+</head>
+<body>
+<div id="DoormanConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+<div data-role="content">
+<div class="content-primary">
+<style>
+#DoormanConfigPage .dm-section{margin:2em 0 1em}
+#DoormanConfigPage .dm-row{display:flex;gap:.5em;align-items:center;flex-wrap:wrap}
+#DoormanConfigPage .dm-row > *{flex:1}
+#DoormanConfigPage .dm-box{background:rgba(255,255,255,.04);border-radius:6px;padding:1em;margin:.5em 0}
+#DoormanConfigPage .dm-libs label{display:inline-flex;align-items:center;gap:.25em;margin:.2em 1em .2em 0}
+#DoormanConfigPage table{width:100%;border-collapse:collapse}
+#DoormanConfigPage td,#DoormanConfigPage th{text-align:left;padding:.35em .5em;border-bottom:1px solid rgba(255,255,255,.08);font-size:.9em}
+#DoormanConfigPage code{user-select:all}
+#DoormanConfigPage .dm-ok{color:#3fb950}#DoormanConfigPage .dm-bad{color:#e5534b}
+</style>
+
+<form id="DoormanForm">
+<h2 class="sectionTitle">Doorman</h2>
+<p>Sign in with OpenID Connect. TV apps sign in from a phone with Quick Connect or an app password.</p>
+
+<div class="dm-box">
+  <div>Redirect URI to register with each provider: <code id="dmCallback"></code></div>
+  <div>Device sign-in page (Quick Connect): <code id="dmDevice"></code></div>
+  <div>App passwords page: <code id="dmPasswords"></code></div>
+</div>
+
+<h3 class="dm-section">General</h3>
+<div class="inputContainer">
+  <label class="inputLabel inputLabelUnfocused" for="dmPublicBaseUrl">Public server URL</label>
+  <input is="emby-input" id="dmPublicBaseUrl" type="url" placeholder="https://jellyfin.example.com">
+  <div class="fieldDescription">Used to build redirect URIs. Leave empty to use the address the browser used. Set it when Jellyfin is behind a reverse proxy.</div>
+</div>
+<div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmInjectLoginButtons"><span>Add sign-in buttons to the login page</span></label>
+  <div class="fieldDescription checkboxFieldDescription">Writes the buttons into Branding &gt; Login disclaimer between Doorman markers. Your own disclaimer text is kept.</div></div>
+<div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmHidePasswordLogin"><span>Hide the user list and "Manual login" button</span></label>
+  <div class="fieldDescription checkboxFieldDescription">Cosmetic only; the password API stays available to apps. To get the form back, untick this.</div></div>
+<div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmEnableDeviceLink"><span>Enable the device sign-in page (Quick Connect bridge)</span></label>
+  <div class="fieldDescription checkboxFieldDescription">Needs Quick Connect turned on in Dashboard &gt; General.</div></div>
+<div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmEnableAppPasswords"><span>Enable app passwords</span></label>
+  <div class="fieldDescription checkboxFieldDescription">Per-device passwords for apps without SSO or Quick Connect, such as Infuse.</div></div>
+<div class="dm-row">
+  <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="dmAppPasswordMaxAgeDays">App password lifetime (days, 0 = no expiry)</label><input is="emby-input" id="dmAppPasswordMaxAgeDays" type="number" min="0"></div>
+  <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="dmMaxAppPasswordsPerUser">App passwords per user</label><input is="emby-input" id="dmMaxAppPasswordsPerUser" type="number" min="1"></div>
+</div>
+<div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmRequireApprovalToLinkAdmins"><span>Linking to an existing administrator account needs approval</span></label>
+  <div class="fieldDescription checkboxFieldDescription">Stops someone who registers a matching username at the identity provider from taking over an admin account.</div></div>
+<div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmAdminsKeepLocalPassword"><span>Administrators keep their local password</span></label>
+  <div class="fieldDescription checkboxFieldDescription">Recommended: you can still sign in if the identity provider is down. Other linked users move to Doorman, where the password box accepts only app passwords.</div></div>
+<div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmDisableUsersWhenAccessRemoved"><span>Disable users who lose access</span></label>
+  <div class="fieldDescription checkboxFieldDescription">When a linked user signs in and is no longer in an allowed group, disable the Jellyfin account and revoke its app passwords. Doorman re-enables it if access comes back.</div></div>
+
+<h3 class="dm-section">Providers</h3>
+<div class="dm-row">
+  <div class="selectContainer"><label class="selectLabel" for="dmProviderSelect">Provider</label><select is="emby-select" id="dmProviderSelect"></select></div>
+  <div class="selectContainer"><label class="selectLabel" for="dmPreset">Add from preset</label>
+    <select is="emby-select" id="dmPreset">
+      <option value="">Choose…</option>
+      <option value="authentik">Authentik</option>
+      <option value="authelia">Authelia</option>
+      <option value="keycloak">Keycloak</option>
+      <option value="pocketid">Pocket ID</option>
+      <option value="entra">Microsoft Entra ID</option>
+      <option value="google">Google</option>
+      <option value="generic">Other OpenID Connect</option>
+    </select></div>
+</div>
+
+<div id="dmProviderForm" class="dm-box" style="display:none">
+  <div id="dmPresetHint" class="fieldDescription"></div>
+  <div class="dm-row">
+    <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="pId">ID (in URLs)</label><input is="emby-input" id="pId" pattern="[a-z0-9-]+" placeholder="authentik"></div>
+    <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="pDisplayName">Button label</label><input is="emby-input" id="pDisplayName" placeholder="Authentik"></div>
+  </div>
+  <div class="checkboxContainer"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="pEnabled"><span>Enabled</span></label></div>
+  <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="pIssuer">Issuer URL</label><input is="emby-input" id="pIssuer" type="url">
+    <div class="fieldDescription">Doorman reads <code>/.well-known/openid-configuration</code> under this URL.</div></div>
+  <button is="emby-button" type="button" class="raised emby-button" id="dmTest"><span>Test issuer</span></button> <span id="dmTestResult"></span>
+  <div class="dm-row">
+    <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="pClientId">Client ID</label><input is="emby-input" id="pClientId"></div>
+    <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="pClientSecret">Client secret</label><input is="emby-input" id="pClientSecret" type="password" autocomplete="new-password"></div>
+  </div>
+  <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="pScopes">Scopes</label><input is="emby-input" id="pScopes"></div>
+  <div class="dm-row">
+    <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="pUsernameClaim">Username claim</label><input is="emby-input" id="pUsernameClaim"></div>
+    <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="pGroupsClaim">Groups claim</label><input is="emby-input" id="pGroupsClaim">
+      <div class="fieldDescription">Dotted paths work, e.g. <code>realm_access.roles</code>.</div></div>
+  </div>
+  <div class="checkboxContainer"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="pUseUserInfo"><span>Also read the userinfo endpoint</span></label></div>
+  <div class="checkboxContainer"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="pAutoCreateUsers"><span>Create Jellyfin users on first sign-in</span></label></div>
+  <div class="checkboxContainer"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="pLinkByUsername"><span>Link to an existing user with the same name on first sign-in</span></label></div>
+
+  <h4>Groups</h4>
+  <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="pAllowedGroups">Allowed groups (comma-separated, empty = anyone)</label><input is="emby-input" id="pAllowedGroups"></div>
+  <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="pAdminGroups">Admin groups (empty = don't manage admin rights)</label><input is="emby-input" id="pAdminGroups"></div>
+  <div class="checkboxContainer"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="pManageLibraryAccess"><span>Manage library access from groups (applied at every sign-in)</span></label></div>
+  <div id="dmLibSection">
+    <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="pAllLibrariesGroups">Groups that get every library</label><input is="emby-input" id="pAllLibrariesGroups"></div>
+    <div><strong>Libraries for everyone who signs in</strong><div class="dm-libs" id="pDefaultLibraries"></div></div>
+    <div id="dmMappings"></div>
+    <button is="emby-button" type="button" class="raised emby-button" id="dmAddMapping"><span>Add group mapping</span></button>
+  </div>
+  <div style="margin-top:1em">
+    <button is="emby-button" type="button" class="raised emby-button" id="dmDeleteProvider"><span>Remove this provider</span></button>
+  </div>
+</div>
+
+<div style="margin-top:2em">
+  <button is="emby-button" type="submit" class="raised button-submit block emby-button"><span>Save</span></button>
+</div>
+</form>
+
+<h3 class="dm-section">Waiting for approval</h3>
+<div id="dmPending">None.</div>
+
+<h3 class="dm-section">Linked accounts</h3>
+<div id="dmLinks">None.</div>
+
+<h3 class="dm-section">Import from jellyfin-plugin-sso</h3>
+<p>Reads <code>SSO-Auth.xml</code> from the old plugin and adds its OpenID providers here, disabled, for you to review.</p>
+<button is="emby-button" type="button" class="raised emby-button" id="dmImport"><span>Import providers</span></button>
+<div id="dmImportResult"></div>
+
+</div>
+</div>
+
+<script type="text/javascript">
+(function () {
+  var pluginId = '5b1c3f0e-6d2a-4c8e-9f47-2a7d0e9b81c4';
+  var page = document.querySelector('#DoormanConfigPage');
+  var $ = function (id) { return page.querySelector('#' + id); };
+  var config = null, libraries = [], current = -1;
+
+  var presets = {
+    authentik: { DisplayName: 'Authentik', Issuer: 'https://auth.example.com/application/o/jellyfin/', Scopes: 'openid profile email', GroupsClaim: 'groups',
+      hint: 'Authentik: create an OAuth2/OpenID provider (confidential), redirect URI below (strict), then an application. Issuer = the provider\'s "OpenID Configuration Issuer". Groups come in the profile scope.' },
+    authelia: { DisplayName: 'Authelia', Issuer: 'https://auth.example.com', Scopes: 'openid profile email groups', GroupsClaim: 'groups',
+      hint: 'Authelia: add a client with this redirect URI, require_pkce: true, token_endpoint_auth_method: client_secret_basic.' },
+    keycloak: { DisplayName: 'Keycloak', Issuer: 'https://keycloak.example.com/realms/myrealm', Scopes: 'openid profile email', GroupsClaim: 'groups',
+      hint: 'Keycloak: confidential client, standard flow, PKCE S256. Add a "Group Membership" mapper (claim "groups", full path off) or use realm_access.roles.' },
+    pocketid: { DisplayName: 'Pocket ID', Issuer: 'https://id.example.com', Scopes: 'openid profile email groups', GroupsClaim: 'groups',
+      hint: 'Pocket ID: add an OIDC client with this callback URL.' },
+    entra: { DisplayName: 'Microsoft', Issuer: 'https://login.microsoftonline.com/TENANT_ID/v2.0', Scopes: 'openid profile email', GroupsClaim: 'groups', UsernameClaim: 'preferred_username',
+      hint: 'Entra ID: register a Web app with this redirect URI and a client secret. Groups arrive as object IDs (enable the groups claim in Token configuration), or use app roles with claim "roles".' },
+    google: { DisplayName: 'Google', Issuer: 'https://accounts.google.com', Scopes: 'openid profile email', GroupsClaim: '', UsernameClaim: 'email', UseUserInfo: false,
+      hint: 'Google: OAuth client (Web application) with this redirect URI. Google sends no groups, so leave group settings empty or turn off auto-create.' },
+    generic: { DisplayName: 'SSO', Issuer: 'https://idp.example.com', Scopes: 'openid profile email groups', GroupsClaim: 'groups', hint: '' }
+  };
+
+  var list = function (s) { return (s || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); };
+  var join = function (a) { return (a || []).join(', '); };
+  var esc = function (s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
+  var fmt = function (d) { return d ? new Date(d).toLocaleString() : ''; };
+
+  function libCheckboxes(container, selected) {
+    container.innerHTML = '';
+    libraries.forEach(function (l) {
+      var lab = document.createElement('label');
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = l.ItemId; cb.checked = (selected || []).indexOf(l.ItemId) >= 0;
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(l.Name));
+      container.appendChild(lab);
+    });
+    if (!libraries.length) container.textContent = 'No libraries found.';
+  }
+  function checkedLibs(container) {
+    return Array.prototype.map.call(container.querySelectorAll('input:checked'), function (c) { return c.value; });
+  }
+
+  function addMappingRow(m) {
+    var row = document.createElement('div'); row.className = 'dm-box dm-mapping';
+    row.innerHTML = '<div class="inputContainer"><label class="inputLabel">Group</label><input is="emby-input" class="dm-group"></div><div class="dm-libs"></div><button is="emby-button" type="button" class="raised emby-button dm-remove"><span>Remove mapping</span></button>';
+    row.querySelector('.dm-group').value = m ? m.Group : '';
+    libCheckboxes(row.querySelector('.dm-libs'), m ? m.Libraries : []);
+    row.querySelector('.dm-remove').onclick = function () { row.remove(); };
+    $('dmMappings').appendChild(row);
+  }
+
+  function renderProviderSelect() {
+    var sel = $('dmProviderSelect'); sel.innerHTML = '';
+    config.Providers.forEach(function (p, i) {
+      var o = document.createElement('option'); o.value = i; o.textContent = (p.DisplayName || p.Id) + (p.Enabled ? '' : ' (disabled)'); sel.appendChild(o);
+    });
+    if (!config.Providers.length) { var o = document.createElement('option'); o.value = -1; o.textContent = 'None yet: add one from a preset'; sel.appendChild(o); }
+    sel.value = current;
+  }
+
+  function showProvider(i) {
+    current = i;
+    var p = config.Providers[i];
+    $('dmProviderForm').style.display = p ? '' : 'none';
+    if (!p) return;
+    ['Id', 'DisplayName', 'Issuer', 'ClientId', 'ClientSecret', 'Scopes', 'UsernameClaim', 'GroupsClaim'].forEach(function (k) { $('p' + k).value = p[k] || ''; });
+    ['Enabled', 'UseUserInfo', 'AutoCreateUsers', 'LinkByUsername', 'ManageLibraryAccess'].forEach(function (k) { $('p' + k).checked = !!p[k]; });
+    $('pAllowedGroups').value = join(p.AllowedGroups);
+    $('pAdminGroups').value = join(p.AdminGroups);
+    $('pAllLibrariesGroups').value = join(p.AllLibrariesGroups);
+    libCheckboxes($('pDefaultLibraries'), p.DefaultLibraries);
+    $('dmMappings').innerHTML = '';
+    (p.LibraryMappings || []).forEach(addMappingRow);
+    $('dmLibSection').style.display = p.ManageLibraryAccess ? '' : 'none';
+    $('dmTestResult').textContent = '';
+    renderProviderSelect();
+  }
+
+  function readProvider() {
+    var p = config.Providers[current];
+    if (!p) return;
+    ['Id', 'DisplayName', 'Issuer', 'ClientId', 'ClientSecret', 'Scopes', 'UsernameClaim', 'GroupsClaim'].forEach(function (k) { p[k] = $('p' + k).value.trim(); });
+    p.Id = p.Id.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    ['Enabled', 'UseUserInfo', 'AutoCreateUsers', 'LinkByUsername', 'ManageLibraryAccess'].forEach(function (k) { p[k] = $('p' + k).checked; });
+    p.AllowedGroups = list($('pAllowedGroups').value);
+    p.AdminGroups = list($('pAdminGroups').value);
+    p.AllLibrariesGroups = list($('pAllLibrariesGroups').value);
+    p.DefaultLibraries = checkedLibs($('pDefaultLibraries'));
+    p.LibraryMappings = Array.prototype.map.call(page.querySelectorAll('.dm-mapping'), function (row) {
+      return { Group: row.querySelector('.dm-group').value.trim(), Libraries: checkedLibs(row.querySelector('.dm-libs')) };
+    }).filter(function (m) { return m.Group; });
+  }
+
+  function newProvider(preset) {
+    var base = { Id: preset, DisplayName: '', Enabled: true, Issuer: '', ClientId: '', ClientSecret: '', Scopes: 'openid profile email groups',
+      UsernameClaim: 'preferred_username', GroupsClaim: 'groups', UseUserInfo: true, AutoCreateUsers: true, LinkByUsername: true,
+      AllowedGroups: [], AdminGroups: [], ManageLibraryAccess: false, AllLibrariesGroups: [], LibraryMappings: [], DefaultLibraries: [], AllowHttpIssuer: false };
+    var pr = presets[preset] || {};
+    Object.keys(pr).forEach(function (k) { if (k !== 'hint') base[k] = pr[k]; });
+    var id = preset, n = 2;
+    while (config.Providers.some(function (p) { return p.Id === id; })) id = preset + '-' + (n++);
+    base.Id = id;
+    return base;
+  }
+
+  function loadLists() {
+    ApiClient.getJSON(ApiClient.getUrl('Doorman/Admin/Pending')).then(function (rows) {
+      var el = $('dmPending');
+      if (!rows.length) { el.textContent = 'None.'; return; }
+      el.innerHTML = '<table><tr><th>Account</th><th>Provider</th><th>Email</th><th>Requested</th><th></th></tr>' + rows.map(function (r) {
+        return '<tr><td>' + esc(r.Username) + '</td><td>' + esc(r.ProviderId) + '</td><td>' + esc(r.Email) + '</td><td>' + esc(fmt(r.Requested)) +
+          '</td><td><button is="emby-button" class="raised emby-button" data-approve="' + esc(r.Id) + '">Approve</button> <button is="emby-button" class="raised emby-button" data-deny="' + esc(r.Id) + '">Deny</button></td></tr>';
+      }).join('') + '</table>';
+      el.querySelectorAll('[data-approve]').forEach(function (b) { b.onclick = function () { post('Doorman/Admin/Pending/' + b.dataset.approve + '/Approve').then(loadLists); }; });
+      el.querySelectorAll('[data-deny]').forEach(function (b) { b.onclick = function () { post('Doorman/Admin/Pending/' + b.dataset.deny + '/Deny').then(loadLists); }; });
+    });
+    ApiClient.getJSON(ApiClient.getUrl('Doorman/Admin/Links')).then(function (rows) {
+      var el = $('dmLinks');
+      if (!rows.length) { el.textContent = 'None.'; return; }
+      el.innerHTML = '<table><tr><th>Jellyfin user</th><th>Provider</th><th>IdP name</th><th>Last sign-in</th><th>App passwords</th><th></th></tr>' + rows.map(function (r, i) {
+        return '<tr><td>' + esc(r.Username) + '</td><td>' + esc(r.ProviderId) + '</td><td>' + esc(r.LastUsername) + '</td><td>' + esc(fmt(r.LastLogin)) + '</td><td>' + r.AppPasswords +
+          (r.AppPasswords ? ' <button is="emby-button" class="raised emby-button" data-revoke="' + i + '">Revoke all</button>' : '') +
+          '</td><td><button is="emby-button" class="raised emby-button" data-unlink="' + i + '">Unlink</button></td></tr>';
+      }).join('') + '</table>';
+      el.querySelectorAll('[data-unlink]').forEach(function (b) { b.onclick = function () {
+        var r = rows[b.dataset.unlink];
+        if (!confirm('Unlink ' + r.Username + ' from ' + r.ProviderId + '? Their next SSO sign-in will link again by username or create a new user.')) return;
+        ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('Doorman/Admin/Links', { providerId: r.ProviderId, subject: r.Subject }) }).then(loadLists);
+      }; });
+      el.querySelectorAll('[data-revoke]').forEach(function (b) { b.onclick = function () {
+        var r = rows[b.dataset.revoke];
+        if (!confirm('Revoke all app passwords of ' + r.Username + '?')) return;
+        ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('Doorman/Admin/AppPasswords/' + r.UserId) }).then(loadLists);
+      }; });
+    });
+  }
+
+  function post(path, body) {
+    return ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl(path), data: JSON.stringify(body || {}), contentType: 'application/json', dataType: 'json' });
+  }
+
+  page.addEventListener('pageshow', function () {
+    Dashboard.showLoadingMsg();
+    Promise.all([
+      ApiClient.getPluginConfiguration(pluginId),
+      ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')),
+      ApiClient.getJSON(ApiClient.getUrl('Doorman/Admin/Info'))
+    ]).then(function (r) {
+      config = r[0]; libraries = r[1] || []; var info = r[2];
+      config.Providers = config.Providers || [];
+      $('dmCallback').textContent = info.callbackTemplate;
+      $('dmDevice').textContent = info.devicePage;
+      $('dmPasswords').textContent = info.passwordsPage;
+      $('dmPublicBaseUrl').value = config.PublicBaseUrl || '';
+      ['InjectLoginButtons', 'HidePasswordLogin', 'EnableDeviceLink', 'EnableAppPasswords', 'RequireApprovalToLinkAdmins', 'AdminsKeepLocalPassword', 'DisableUsersWhenAccessRemoved']
+        .forEach(function (k) { $('dm' + k).checked = !!config[k]; });
+      $('dmAppPasswordMaxAgeDays').value = config.AppPasswordMaxAgeDays;
+      $('dmMaxAppPasswordsPerUser').value = config.MaxAppPasswordsPerUser;
+      current = config.Providers.length ? 0 : -1;
+      renderProviderSelect();
+      showProvider(current);
+      loadLists();
+      Dashboard.hideLoadingMsg();
+    });
+  });
+
+  $('dmProviderSelect').addEventListener('change', function (e) { readProvider(); showProvider(parseInt(e.target.value, 10)); });
+  $('dmPreset').addEventListener('change', function (e) {
+    var preset = e.target.value; if (!preset) return;
+    readProvider();
+    config.Providers.push(newProvider(preset));
+    showProvider(config.Providers.length - 1);
+    $('dmPresetHint').textContent = (presets[preset] || {}).hint || '';
+    e.target.value = '';
+  });
+  $('pManageLibraryAccess').addEventListener('change', function (e) { $('dmLibSection').style.display = e.target.checked ? '' : 'none'; });
+  $('dmAddMapping').addEventListener('click', function () { addMappingRow(null); });
+  $('dmDeleteProvider').addEventListener('click', function () {
+    if (!confirm('Remove this provider? Save to apply. Existing links stay but can no longer sign in.')) return;
+    config.Providers.splice(current, 1);
+    showProvider(config.Providers.length ? 0 : -1);
+    renderProviderSelect();
+  });
+  $('dmTest').addEventListener('click', function () {
+    readProvider();
+    $('dmTestResult').textContent = 'Checking…';
+    post('Doorman/Admin/Test', config.Providers[current]).then(function (r) {
+      $('dmTestResult').className = r.ok ? 'dm-ok' : 'dm-bad';
+      $('dmTestResult').textContent = r.ok ? 'OK: ' + r.Issuer : r.error;
+    });
+  });
+  $('dmImport').addEventListener('click', function () {
+    ApiClient.getJSON(ApiClient.getUrl('Doorman/Admin/ImportSso')).then(function (r) {
+      var el = $('dmImportResult');
+      if (!r.found) { el.textContent = 'No SSO-Auth.xml found.'; return; }
+      if (r.error) { el.textContent = 'Could not read it: ' + r.error; return; }
+      readProvider();
+      (r.Providers || []).forEach(function (p) {
+        while (config.Providers.some(function (x) { return x.Id === p.Id; })) p.Id += '-old';
+        config.Providers.push(p);
+      });
+      el.innerHTML = '<p>Added ' + (r.Providers || []).length + ' provider(s), disabled. Review them, then Save.</p>' + (r.Notes || []).map(function (n) { return '<p>' + esc(n) + '</p>'; }).join('') +
+        ((r.Links || []).length ? '<button is="emby-button" type="button" class="raised emby-button" id="dmImportLinks">Also import ' + r.Links.length + ' account link(s)</button>' : '');
+      var b = el.querySelector('#dmImportLinks');
+      if (b) b.onclick = function () { post('Doorman/Admin/ImportSso/Links').then(function (x) { b.replaceWith(document.createTextNode('Imported ' + x.added + ' link(s).')); loadLists(); }); };
+      showProvider(config.Providers.length - 1);
+    });
+  });
+
+  $('DoormanForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    readProvider();
+    var ids = config.Providers.map(function (p) { return p.Id; });
+    if (ids.some(function (id, i) { return !id || ids.indexOf(id) !== i; })) { Dashboard.alert('Every provider needs a unique ID.'); return false; }
+    config.PublicBaseUrl = $('dmPublicBaseUrl').value.trim().replace(/\/+$/, '');
+    ['InjectLoginButtons', 'HidePasswordLogin', 'EnableDeviceLink', 'EnableAppPasswords', 'RequireApprovalToLinkAdmins', 'AdminsKeepLocalPassword', 'DisableUsersWhenAccessRemoved']
+      .forEach(function (k) { config[k] = $('dm' + k).checked; });
+    config.AppPasswordMaxAgeDays = parseInt($('dmAppPasswordMaxAgeDays').value, 10) || 0;
+    config.MaxAppPasswordsPerUser = Math.max(1, parseInt($('dmMaxAppPasswordsPerUser').value, 10) || 10);
+    Dashboard.showLoadingMsg();
+    ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
+      Dashboard.processPluginConfigurationUpdateResult(result);
+      renderProviderSelect();
+    });
+    return false;
+  });
+})();
+</script>
+</div>
+</body>
+</html>

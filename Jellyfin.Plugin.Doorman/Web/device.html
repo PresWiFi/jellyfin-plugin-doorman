@@ -1,0 +1,35 @@
+<h1>{{title}}</h1>
+<p class="muted">Signed in as <strong>{{username}}</strong>.</p>
+<div id="qcoff" class="hidden">
+  <p class="msg err">Quick Connect is turned off on this server. An administrator can turn it on in Dashboard &gt; General.</p>
+</div>
+<form id="f">
+  <p>On your TV, choose <strong>Quick Connect</strong>. Enter the code it shows:</p>
+  <input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" value="{{code}}" placeholder="000000" required>
+  <p id="msg" class="msg"></p>
+  <button id="go" type="submit">Sign in device</button>
+</form>
+<p class="muted">TV app has no Quick Connect (for example Infuse)? <a href="Passwords" style="color:var(--accent)">Create an app password</a> instead.</p>
+<script>
+(function () {
+  var root = {{{rootJs}}};
+  if ('{{qcState}}' === 'off') { document.getElementById('qcoff').classList.remove('hidden'); document.getElementById('go').disabled = true; }
+  var f = document.getElementById('f'), msg = document.getElementById('msg'), go = document.getElementById('go'), code = document.getElementById('code');
+  code.focus();
+  f.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    go.disabled = true; msg.className = 'msg'; msg.textContent = 'Signing in…';
+    try {
+      var r = await fetch(root + '/Doorman/Device/Authorize', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-Doorman': '1' },
+        body: JSON.stringify({ code: code.value })
+      });
+      var d = await r.json().catch(function () { return {}; });
+      if (r.ok) { msg.className = 'msg ok'; msg.textContent = 'Done. Your device will sign in within a few seconds.'; code.value = ''; }
+      else { msg.className = 'msg err'; msg.textContent = d.error || 'That did not work.'; }
+    } catch (err) { msg.className = 'msg err'; msg.textContent = 'Network error.'; }
+    go.disabled = false;
+  });
+})();
+</script>
