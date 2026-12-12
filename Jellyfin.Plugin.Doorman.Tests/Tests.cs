@@ -171,4 +171,13 @@ public class MiscTests
         Assert.Contains("groups", p.Scopes, StringComparison.Ordinal);
         Assert.Equal("alice", Assert.Single(r.Links).Subject);
     }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData(UserProvisioner.DefaultProviderId, false)]
+    [InlineData("Jellyfin.Plugin.Doorman.Auth.DoormanAuthenticationProvider", false)]
+    [InlineData("Jellyfin.Plugin.LDAP_Auth.LdapAuthenticationProviderPlugin", true)]
+    public void UsesOtherProvider(string? providerId, bool expected)
+        => Assert.Equal(expected, UserProvisioner.UsesOtherProvider(providerId));
 }

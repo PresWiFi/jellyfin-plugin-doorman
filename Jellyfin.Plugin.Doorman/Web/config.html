@@ -52,6 +52,8 @@
   <div class="fieldDescription checkboxFieldDescription">Stops someone who registers a matching username at the identity provider from taking over an admin account.</div></div>
 <div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmAdminsKeepLocalPassword"><span>Administrators keep their local password</span></label>
   <div class="fieldDescription checkboxFieldDescription">Recommended: you can still sign in if the identity provider is down. Other linked users move to Doorman, where the password box accepts only app passwords.</div></div>
+<div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmTakeOverOtherProviders"><span>Move users from other sign-in plugins to Doorman</span></label>
+  <div class="fieldDescription checkboxFieldDescription">Off: users on another plugin (LDAP, for example) keep it and their password keeps working. Turn on when you remove that plugin.</div></div>
 <div class="checkboxContainer checkboxContainer-withDescription"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="dmDisableUsersWhenAccessRemoved"><span>Disable users who lose access</span></label>
   <div class="fieldDescription checkboxFieldDescription">When a linked user signs in and is no longer in an allowed group, disable the Jellyfin account and revoke its app passwords. Doorman re-enables it if access comes back.</div></div>
 
@@ -283,7 +285,7 @@
       $('dmDevice').textContent = info.devicePage;
       $('dmPasswords').textContent = info.passwordsPage;
       $('dmPublicBaseUrl').value = config.PublicBaseUrl || '';
-      ['InjectLoginButtons', 'HidePasswordLogin', 'EnableDeviceLink', 'EnableAppPasswords', 'RequireApprovalToLinkAdmins', 'AdminsKeepLocalPassword', 'DisableUsersWhenAccessRemoved']
+      ['InjectLoginButtons', 'HidePasswordLogin', 'EnableDeviceLink', 'EnableAppPasswords', 'RequireApprovalToLinkAdmins', 'AdminsKeepLocalPassword', 'TakeOverOtherProviders', 'DisableUsersWhenAccessRemoved']
         .forEach(function (k) { $('dm' + k).checked = !!config[k]; });
       $('dmAppPasswordMaxAgeDays').value = config.AppPasswordMaxAgeDays;
       $('dmMaxAppPasswordsPerUser').value = config.MaxAppPasswordsPerUser;
@@ -344,7 +346,7 @@
     var ids = config.Providers.map(function (p) { return p.Id; });
     if (ids.some(function (id, i) { return !id || ids.indexOf(id) !== i; })) { Dashboard.alert('Every provider needs a unique ID.'); return false; }
     config.PublicBaseUrl = $('dmPublicBaseUrl').value.trim().replace(/\/+$/, '');
-    ['InjectLoginButtons', 'HidePasswordLogin', 'EnableDeviceLink', 'EnableAppPasswords', 'RequireApprovalToLinkAdmins', 'AdminsKeepLocalPassword', 'DisableUsersWhenAccessRemoved']
+    ['InjectLoginButtons', 'HidePasswordLogin', 'EnableDeviceLink', 'EnableAppPasswords', 'RequireApprovalToLinkAdmins', 'AdminsKeepLocalPassword', 'TakeOverOtherProviders', 'DisableUsersWhenAccessRemoved']
       .forEach(function (k) { config[k] = $('dm' + k).checked; });
     config.AppPasswordMaxAgeDays = parseInt($('dmAppPasswordMaxAgeDays').value, 10) || 0;
     config.MaxAppPasswordsPerUser = Math.max(1, parseInt($('dmMaxAppPasswordsPerUser').value, 10) || 10);

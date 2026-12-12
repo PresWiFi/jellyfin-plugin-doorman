@@ -1,6 +1,6 @@
 name: "Doorman"
 guid: "5b1c3f0e-6d2a-4c8e-9f47-2a7d0e9b81c4"
-version: "0.1.0.0"
+version: "0.1.1.0"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
 owner: "PresWiFi"
@@ -13,4 +13,4 @@ category: "Authentication"
 artifacts:
   - "Jellyfin.Plugin.Doorman.dll"
 changelog: >
-  First release.
+  Users on another sign-in plugin (LDAP) keep it after SSO sign-in unless "Move users from other sign-in plugins to Doorman" is on.

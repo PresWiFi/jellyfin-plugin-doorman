@@ -49,6 +49,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool AdminsKeepLocalPassword { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether users on another authentication plugin (LDAP, for example) move to Doorman
+    /// when they sign in with SSO. Off by default so their existing password keeps working until that plugin is removed.
+    /// </summary>
+    public bool TakeOverOtherProviders { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether users that lose access (allowed-groups check fails) are disabled
     /// and their app passwords revoked.
     /// </summary>

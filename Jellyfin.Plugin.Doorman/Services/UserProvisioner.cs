@@ -33,6 +33,9 @@ public sealed record ProvisionResult(ProvisionStatus Status, User? User, string 
 /// </summary>
 public class UserProvisioner
 {
+    /// <summary>Jellyfin's built-in username/password provider.</summary>
+    public const string DefaultProviderId = "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider";
+
     private readonly IUserManager _userManager;
     private readonly ILogger<UserProvisioner> _logger;
 
@@ -220,7 +223,8 @@ public class UserProvisioner
             }
         }
 
-        var keepLocal = policy.IsAdministrator && Config.AdminsKeepLocalPassword;
+        var keepLocal = (policy.IsAdministrator && Config.AdminsKeepLocalPassword)
+            || (!Config.TakeOverOtherProviders && UsesOtherProvider(policy.AuthenticationProviderId));
         if (!keepLocal && !string.Equals(policy.AuthenticationProviderId, DoormanAuthenticationProvider.ProviderId, StringComparison.Ordinal))
         {
             policy.AuthenticationProviderId = DoormanAuthenticationProvider.ProviderId;
@@ -263,4 +267,14 @@ public class UserProvisioner
     }
 
     private int CountAdmins() => _userManager.GetUsers().Count(u => _userManager.GetUserDto(u).Policy.IsAdministrator);
+
+    /// <summary>
+    /// True when the user signs in through a provider other than Jellyfin's built-in one or Doorman (LDAP, for example).
+    /// </summary>
+    /// <param name="providerId">The user's authentication provider ID.</param>
+    /// <returns>Whether the provider is a third one.</returns>
+    public static bool UsesOtherProvider(string? providerId)
+        => !string.IsNullOrEmpty(providerId)
+            && !string.Equals(providerId, DefaultProviderId, StringComparison.Ordinal)
+            && !string.Equals(providerId, DoormanAuthenticationProvider.ProviderId, StringComparison.Ordinal);
 }

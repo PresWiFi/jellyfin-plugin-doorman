@@ -94,9 +94,10 @@ The old plugin linked accounts by username, not by `sub`. Its links can be impor
 ## Moving from LDAP
 
 1. Install Doorman next to the LDAP plugin and set up the provider.
-2. Have each user sign in once with SSO. Doorman links them by username and moves them off LDAP.
-3. TV apps: sign them in again with Quick Connect or an app password.
-4. Once nobody uses LDAP any more, remove the LDAP plugin.
+2. Have each user sign in once with SSO. Doorman links them by username. They stay on LDAP, so their password still works in TV apps.
+3. When you're ready to drop LDAP, turn on **Move users from other sign-in plugins to Doorman**. Each user moves off LDAP at their next SSO sign-in.
+4. TV apps: sign them in again with Quick Connect or an app password.
+5. Once nobody uses LDAP any more, remove the LDAP plugin.
 
 ## Login page
 
